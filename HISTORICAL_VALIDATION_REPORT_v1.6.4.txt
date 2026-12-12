@@ -1,0 +1,26 @@
+PDF A11y Engine 1.6.4-reference-rolefix - Validation report
+
+Regression suite: 8 passed
+
+Reference marker checks against the supplied 28-page tagged PDF:
+- Printed page 4: markers 39-51 detected inside multi-line paragraph MCIDs.
+- Printed page 6: markers 78-85 detected, including the attached superscript "80" in "696,00080".
+- Printed page 12: markers 156-168 detected.
+- Printed page 13: markers 169-173 detected.
+- The ordinary baseline number "80,441" was not detected as a superscript reference.
+- Note ancestry and table structures are excluded by the structure-aware stage so bibliography labels and table exponents are not promoted to References.
+
+Div-only normalization smoke test on a copy of the supplied PDF:
+- 11 raw /Art and 12 raw /Sect structure elements found.
+- All 23 changed to /Div; no /Art or /Sect structure elements remained.
+- Extracted page text was identical before and after the tag-only normalization.
+- pdftoppm render comparison at 96 DPI: 0 changed pages out of 28.
+
+Other checks:
+- Engine Python syntax compilation: PASS.
+- Notebook JSON and code-cell compilation: PASS.
+- YAML config parsing: PASS.
+- Original uploaded PDF was not modified.
+
+Important limitation:
+The full production pipeline was not run end-to-end in this environment because pikepdf, pdf-a11y, and OpenDataLoader are not installed and network package installation was unavailable. The regression tests exercise the new pure-Python geometry detector and the independent structural-policy smoke test; they do not replace running the full engine in its configured environment. After running the pipeline, inspect the new inline_reference stats and *_objr_role_normalization.json report, then complete Acrobat/PAC and screen-reader QA. This report does not claim PDF/UA conformance.

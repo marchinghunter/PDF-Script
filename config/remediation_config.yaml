@@ -1,0 +1,79 @@
+# Sanitized pdf-a11y 2.10.0 config. No document-specific sample metadata,
+# remote VLM dependency, automatic colour remapping, or PDF/UA claim.
+document:
+  primary_language: "en"
+  title: null
+  author: null
+  subject: null
+  keywords: []
+  declare_pdf_ua: false
+  display_doc_title: true
+tagging:
+  engine: "opendataloader"
+  wrap_untagged_as_artifact: true
+  demote_shared_mcid_xobjects: false
+  opendataloader: {}
+  adobe:
+    credentials_file: "config/adobe_api.txt"
+    client_id_env: "ADOBE_CLIENT_ID"
+    client_secret_env: "ADOBE_CLIENT_SECRET"
+    generate_report: true
+  heuristic:
+    heading_thresholds:
+      h1: 20.0
+      h2: 16.0
+      h3: 13.0
+      h4: 11.5
+    body_min_size: 8.5
+images:
+  # prompt = inventory/review CSV for human-written descriptions; does not call a VLM.
+  # Change to "vlm" only when you explicitly want automatic model-generated alt text.
+  strategy: "prompt"
+  decorative_heuristics:
+    max_decorative_width: 32
+    max_decorative_height: 32
+    entropy_threshold: 1.5
+  vlm:
+    provider: "openai_compatible"
+    base_url: "http://localhost:1234/v1"
+    model: "qwen/qwen3-vl-30b"
+    api_key_env: "VLM_API_KEY"
+    concurrency: 2
+    timeout_seconds: 180
+    temperature: 0.2
+    max_response_tokens: 200
+    verbose_progress: true
+    max_alt_length: 125
+    prefer_existing_caption: true
+    output_language: "en"
+  alt_overrides: {}
+contrast:
+  apply_remapping: false
+  min_ratio_normal_text: 4.5
+  min_ratio_large_text: 3.0
+  large_text_threshold_pt: 18.0
+  large_text_bold_threshold_pt: 14.0
+  color_mappings: {}
+reading_order:
+  algorithm: "tagged"
+  column_gap_threshold: 30
+tables:
+  header_detection: "heuristic"
+  overrides: []
+forms:
+  label_strategy: "nearby_text"
+  form_field_labels: {}
+language_detection:
+  enabled: false
+  min_confidence: 0.85
+  library: "lingua"
+validation:
+  run_verapdf: true
+  verapdf_path: "./tools/verapdf/verapdf.bat"
+  profile: "ua1"
+  fail_on_error: false
+output:
+  directory: "./output"
+  suffix: "_a11y"
+  write_report: true
+  backup_originals: false

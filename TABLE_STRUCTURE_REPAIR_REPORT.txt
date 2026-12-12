@@ -1,0 +1,52 @@
+PDF A11y Engine v1.6.7 - Table Structure Repair Report
+
+Observed failure
+The prior v1.6.6 run detected ruled tables on the page but skipped the candidates because their MCIDs
+were already owned by Table/TR/TH/TD structures. The later table-remediation pass therefore saw a table
+shell without correct visual row/cell divisions. On the supplied screenshot, a 5-row, 2-column table was
+represented as one TR with two TH branches, with body content nested under heading tags.
+
+Changes
+1. Added REBUILD_EXISTING_TABLES_FROM_GEOMETRY=True.
+2. Ruled geometry is allowed to replace an existing malformed table shell only when all visible MCIDs
+   owned beneath that shell on the current page are covered by the visual cell grid.
+3. Protected semantic owners and ancestors remain excluded. In particular, Link, Note, Figure, Caption,
+   Form and heading structures are not extracted into table cells.
+4. If the existing Table shell also owns visible text on another page, the engine leaves it intact to
+   avoid splitting a multi-page logical table during page-local reconstruction.
+5. Preserved the latest v1.6.6 geometry mapping, including merged-cell handling.
+6. Header inference recognizes Summary/Overview/Details. Clear two-column definition tables may promote
+   first-column labels to TH Scope=Row. The top-left cell is Scope=Both when the table has both row and
+   column headers; other first-row TH cells are Scope=Column.
+7. The final Scope audit accepts the expected Row/Column/Both pattern and repairs stale values.
+8. Atomic temporary-PDF swaps retry transient Windows PermissionError failures.
+
+Expected structure for Exhibit 1, Riders for Health: Core Problem and Mission
+
+<Table>
+  <TR><TH Scope=Both>Item</TH><TH Scope=Column>Summary</TH></TR>
+  <TR><TH Scope=Row>Core problem</TH><TD>...</TD></TR>
+  <TR><TH Scope=Row>Mission</TH><TD>...</TD></TR>
+  <TR><TH Scope=Row>Vision</TH><TD>...</TD></TR>
+  <TR><TH Scope=Row>Operating logic</TH><TD>...</TD></TR>
+</Table>
+
+That is 5 TR elements and 10 cells: 6 TH plus 4 TD.
+
+Focused tests passed
+- Item | Summary recognized as a two-cell header row.
+- Four definition labels inferred as row-header candidates.
+- Non-definition and wider tables are not incorrectly row-header promoted.
+- Complete existing Table shell is eligible for rebuild.
+- Partial Table shell is rejected when visible MCIDs would remain outside the grid.
+- Link-owned content remains protected.
+- Plain paragraph-owned text retains its normal eligibility path.
+- Multi-page Table shell is not split by page-local rebuilding.
+- Expected Scope pattern resolves to Both / Column / Row / Row.
+- Engine compilation, notebook parsing, and YAML parsing succeeded.
+
+Not performed
+The runtime used for this patch does not have pikepdf available, and the Riders for Health PDF was not
+included in the upload. No claim is made that the output PDF has been end-to-end tested or validated in
+Acrobat/PAC. Validate the delivered file on the user's Windows runtime and inspect the Table tree and
+ParentTree/MCID ownership after the run.

@@ -1,0 +1,70 @@
+Additional bug audit - sample document: CASE_HBP_Updated_9.16.2020_W04C84-VW-CleanDiesel.pdf
+Engine build: 1.6.5-tablefix
+
+CONFIRMED BY SOURCE-PDF INSPECTION
+- Page 1 header contains two vector logo clusters; page 1 has 61 vector drawing objects and no raster Image XObjects. A simple image-XObject-only header pass cannot tag these logos.
+- The original structure tree inventory has zero H1 elements and 13 Figure elements without /Alt. The final run must confirm the source title is promoted to the sole H1 and that both logos appear in the manual alt review CSV.
+- PyMuPDF's ruled-table detector returns a sparse 5 x 7 candidate on page 4 with 4 non-empty cells (likely an org-chart/diagram region) and a sparse 19 x 8 candidate on page 6 with 7 non-empty cells (the bar-chart region). These are not dense data tables.
+- Page 8 contains a real 11-column EPA emissions table with two bold header tiers and merged group headings.
+- Page 16 contains a real 8-column EU emissions table with merged header/group cells.
+
+BUGS FIXED IN THIS BUILD
+1. Sparse ruled chart/diagram regions could be passed directly to table reconstruction. The stage now applies a configurable minimum text-cell occupancy test and checks that all source MCIDs are eligible for table conversion.
+2. The ruled-table builder rejected tables wider than 8 columns. It now accepts up to 16 columns (the sample's page 8 table has 11).
+3. Merged-cell geometry was expanded into empty phantom TH/TD nodes. The builder now creates only cells backed by actual geometry and stores /RowSpan and /ColSpan for merged cells.
+4. A second strongly bold header tier can be marked as TH when followed by regular-weight body text; the sample's page 8 two-tier header is the target case.
+5. Previously identified Figure-grouping, vector-Artifact, H1/Art/Sect/OBJR audit, and master alt-generation-gate fixes remain included.
+
+REMAINING MANUAL QA / NOT PROVEN BY STATIC TESTS
+- Page 8 section labels such as Temporary Bins and Permanent Bins, and page 16 group rows such as Compression Ignition (Diesel) and Positive Ignition (Gasoline), need a human decision about row-group header semantics and any additional header associations.
+- Page 1: the existing university logo Figure may still need authored /Alt; the new WDI vector logo needs to be checked as a Figure after a full run.
+- Figures containing mixed text and images, text only partially overlapping a Figure, or Form-XObject MCRs are intentionally not force-moved. Check the review reports for these cases.
+- The sample has no Link annotations, so OBJR ordering cannot be functionally exercised on this document. Use a separate PDF with real links.
+- Confirm that the single H1 is the visible document title, not the case code or a running header.
+
+VALIDATION PERFORMED IN THIS ENVIRONMENT
+- Python syntax compilation: pass.
+- Notebook code-cell AST parsing: pass.
+- YAML parsing: pass.
+- Sample-PDF page, image, vector, and ruled-table inventory: pass.
+- Ruled-table geometry checks against sample pages 4, 6, 8, and 16: page 4 geometry is sparse, page 6 grid geometry is inconsistent, page 8 is 11 columns with merged cells, page 16 is 8 columns with merged cells.
+- Master alt switch logic: OFF forces prompt/manual-review strategy even if IMAGE_STRATEGY is set to vlm.
+
+LIMITATION
+The full engine could not be run here because pikepdf, pdf_a11y, and OpenDataLoader are not installed in this execution environment. No remediated output PDF, final ParentTree/MCID validation, Acrobat/PAC result, screen-reader result, or PDF/UA conformance is claimed. Install the requirements in the target environment and run the engine before treating any correction as verified on the final PDF.
+
+
+ADDITIONAL FIXES IN 1.6.4-reference-rolefix
+
+6. Inline citation markers in multi-line text runs could be missed because their position was measured against the first glyph of the entire paragraph. The detector now uses local same-line font-size and baseline geometry. It also scans digit sub-runs so an attached marker such as the 80 in 696,00080 is detected without including the preceding baseline digit. Every marker glyph must independently satisfy the smaller-and-raised test.
+7. Duplicate MCID processing is guarded within the inline pass, and the pass skips Note/Reference/Figure/Link/Caption/table and other non-running-text regions. Existing Note paragraphs and bibliography labels therefore are not promoted to new References by this pass. Table superscripts are left for manual review to avoid converting scientific exponents or cell notation into citations.
+8. Div-only container normalization is now unconditional. Raw Art/Sect elements and RoleMap aliases targeting them are converted to Div, audited after save, and cause a stage failure/rollback if any forbidden role remains. Art/Sect are no longer accepted as standard output roles or custom mapping destinations.
+
+VALIDATION FOR 1.6.4 PATCH
+- 7 regression tests passed against the supplied sample PDF (28 pages). The geometry checks include all expected citations on printed page 4 (39-51), attached marker 80 plus adjacent citations on printed page 6, and citations 156-168 on printed page 12.
+- Ordinary baseline number 80,441 was not promoted by the detector.
+- Source Python compiled; notebook code cells compiled; notebook JSON parsed; config YAML parsed.
+- A separate tag-only role normalization smoke test found 11 Art and 12 Sect structure elements, converted all 23 to Div, and found zero remaining. Extracted text remained identical.
+- Render comparison with pdftoppm at 96 DPI reported 0 changed pages out of 28.
+- The end-to-end production pipeline remains untested in this environment because pikepdf, pdf-a11y and OpenDataLoader were unavailable. Acrobat/PAC and screen-reader QA remain required.
+
+
+TABLE-TAGGING REPAIR IN 1.6.5-tablefix
+
+The previous audit identified that the actual tagged tables on printed pages 8 and 16 retained only the first header tier. The second EPA header tier was TD instead of TH; the EU unit row was TD; and full-width section labels were TD. This caused incomplete header ID and /Headers relationships.
+
+The 1.6.5 table pass now addresses those patterns in existing Table structures:
+- Page 8: infer the ten bold second-tier EPA column labels as TH; infer Temporary Bins and Permanent Bins as row-group TH.
+- Page 16: infer g/km and #/km as unit TH; infer Compression Ignition (Diesel) and Positive Ignition (Gasoline) as row-group TH.
+- Preserve narrative footnotes as TD.
+- Assign unique /ID values to the promoted TH cells and rebuild TD /Headers arrays against the whole multi-level header stack and the nearest section header.
+- Avoid treating short chemical column labels (CO, HC, NOx) as unit labels.
+
+VALIDATION OF THE TABLE-ONLY PATCH
+- `python -m py_compile` on the engine: PASS.
+- Notebook JSON/code-cell validation and YAML parsing: PASS.
+- Pytest against the supplied sample PDF: 15 passed. This includes the existing inline-reference regression tests, synthetic EPA/EU table-grid cases, nearest-section header association, unit-label false-positive checks, and sample visual typography checks.
+- The engine diff against v1.6.4 is restricted to the version string and table remediation functions/reporting. Reference detection and Art/Sect normalization were not changed in this release.
+
+LIMITATION
+The production table-remediation stage was not run end-to-end here because pikepdf, pdf-a11y and OpenDataLoader are unavailable in this environment. The tests cover the inference and association logic but do not claim that a remediated PDF was generated or passed Acrobat/PAC. Run the packaged engine in the configured environment and inspect the saved PDF's StructTree, TH IDs, TD /Headers arrays, and visual table rendering.

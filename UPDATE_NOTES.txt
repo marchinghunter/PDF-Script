@@ -1,0 +1,48 @@
+PDF A11y Engine - Update Notes
+Release: 1.6.7-table-structure-repair
+
+1. Ruled geometry can now repair malformed existing table trees
+- v1.6.6 rejected all candidate MCIDs when they were nested under existing Table/TR/TH/TD ancestors.
+  This prevented repair of already-tagged but malformed table shells, including the reported case where
+  one TR/TH hierarchy contained content from multiple visual rows.
+- REBUILD_EXISTING_TABLES_FROM_GEOMETRY=True now allows the ruled-table path to rebuild those wrappers
+  from the visual cell grid, provided all visible MCIDs owned by the affected Table shell on the page
+  are included in the detected grid.
+- Link, Note, Figure, Caption, Form, heading and other protected structures remain excluded.
+- Existing logical Tables with visible text on other pages are not page-locally rebuilt, preventing
+  accidental splitting of multi-page tables.
+- The latest v1.6.6 merged-cell geometry logic is retained. Real merged cells continue to use
+  RowSpan/ColSpan; empty phantom cells are not manufactured.
+
+2. Definition/label tables receive appropriate row-header semantics
+- First-row header recognition includes Summary, Overview and Details.
+- For a clear two-column label/description table with a recognized header row and at least three
+  consistent body rows, short labels in the first column are promoted from TD to TH with Scope=Row.
+- The top-left header receives Scope=Both when both row and column headers exist. Other top-row
+  headers receive Scope=Column. The final Scope audit now validates these roles rather than incorrectly
+  demanding Column scope for row headers.
+- This inference is intentionally conservative; ordinary numeric/status tables are not promoted.
+
+3. Windows PDF replacement robustness
+- Temporary PDF-to-target swaps now retry transient PermissionError sharing violations before the
+  stage is marked failed and rolled back. This targets the replacement failure seen in the prior run log.
+
+4. Preserved v1.6.6 behavior
+- AUTO_CREATE_REFERENCE_LINKS remains False by default. Reference tags directly own their MCID/MCR;
+  optional nested Link/OBJR creation remains opt-in.
+- Existing v1.6.6 reference, figure, heading, Art/Sect-to-Div, links, reading-order, note, Form-XObject,
+  merged-cell and multi-level-header work is retained.
+- The updated runner is based on the v1.6.6 notebook, not the older uploaded v1.6.3 notebook.
+
+Validation performed in this build environment
+- Python source compiles.
+- Runner notebook JSON and code cells parse.
+- Remediation YAML parses.
+- Focused synthetic regression checks pass for header detection, row-header inference, complete-vs-partial
+  Table-shell ownership, protected Link exclusion, multi-page Table protection, and Row/Column/Both Scope.
+
+Validation limitation
+- This environment does not have pikepdf installed and the Riders for Health source PDF was not uploaded
+  with this request. Therefore the full PDF mutation pipeline and Acrobat/PAC output were not run here.
+  Run the package against the sample on the configured Windows runtime and verify the resulting tag tree.
+  Do not treat source-level or synthetic tests as proof of PDF/UA conformance.

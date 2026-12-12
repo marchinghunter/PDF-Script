@@ -1,0 +1,32 @@
+PDF A11y Engine 1.6.5-tablefix - Table Validation Report
+
+Scope
+This release addresses table tagging only. The v1.6.4 inline-reference and strict Art/Sect policies are retained without modification. The engine diff against v1.6.4 is limited to the version string and table remediation/reporting code.
+
+Issues found in the supplied CASE_HBP PDF
+- Printed page 8: the 11-column EPA Tier 2 table has three existing top-tier TH cells, but its ten second-tier labels (NMOG*, CO, NOx, PM, HCHO, repeated for the second grouped region) are TD. The full-width Temporary Bins and Permanent Bins category rows are also TD.
+- Printed page 16: the 8-column EU emissions table has a visible second header/unit tier (g/km over five columns and #/km over PN) represented as TD. Compression Ignition (Diesel) and Positive Ignition (Gasoline) full-width section rows are also TD.
+- These omissions mean that existing header IDs and TD /Headers relationships do not describe the complete visible table hierarchy.
+
+Changes in 1.6.5
+1. Detect a second leaf-header tier only when grouped/spanning top headers, short column labels, strongly bold label typography, and regular-weight body text agree.
+2. Detect unit headers separately, requiring unit syntax or a recognized standalone unit. CO, HC and NOx are not treated as units.
+3. Detect short, full-width section labels followed by multi-cell data rows. Long explanatory footnotes remain TD.
+4. Promote the original TD structure elements in place, preserving their K entries and MCID ownership. No table reconstruction or content movement is performed.
+5. Assign unique /ID values through the existing complex-table ID process. Rebuild TD /Headers arrays from the full applicable header stack. For each data row, only the nearest preceding row-group header is associated, avoiding cross-section contamination. Unit and row-group TH cells do not receive self-inapplicable /Headers arrays.
+6. Record multi-level header and row-group inference details in the table remediation report.
+
+Regression results
+- `python -m py_compile`: PASS.
+- Notebook JSON and code cells: PASS.
+- YAML configuration parsing: PASS.
+- `PDF_A11Y_TEST_PDF=<supplied PDF> python -m pytest -q`: 15 passed.
+  * Existing reference-tag geometry regressions: PASS.
+  * EPA 11-column synthetic grid: ten leaf headers and two section headers inferred; footnote not promoted.
+  * EU 8-column synthetic grid: two unit headers and two section headers inferred; footnote not promoted.
+  * Association logic: a data cell receives the applicable column header and the nearest section header only.
+  * Unit detector false-positive checks for CO and NOx: PASS.
+  * Visible sample evidence: EPA leaf headers are bold, EU units are italic, EU category labels are bold: PASS.
+
+Unverified / required in target environment
+The complete PDF pipeline could not be executed here because pikepdf, pdf-a11y and OpenDataLoader were not installed, and package installation was unavailable. Therefore this report does not claim that a new output PDF has been produced or that Acrobat/PAC, PDF/UA, or screen-reader validation passed. Run the packaged engine on the supplied source PDF in the configured environment, then verify the saved StructTree roles, unique TH /ID values, TD /Headers references, /Scope values, and visual table continuity.

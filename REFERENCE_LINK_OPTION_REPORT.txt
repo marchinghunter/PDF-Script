@@ -1,0 +1,26 @@
+PDF A11y Engine 1.6.6 - Reference Link Option Report
+
+Default behaviour
+- AUTO_CREATE_REFERENCE_LINKS=False.
+- A newly tagged inline marker is represented by /Reference with its marked-content reference (MCID integer or MCR dictionary) in /K.
+- Note/reference tagging no longer wraps generated Reference content in /Lbl.
+- Existing metadata-free Reference > Lbl wrappers are safely flattened when their MCID ParentTree slots can be updated. Richer structures are preserved rather than destructively flattened.
+- The optional reference-link stage is not called. Therefore this stage creates no reference Link structure elements, Link annotations, or OBJR entries.
+
+Opt-in behaviour
+- Set AUTO_CREATE_REFERENCE_LINKS=True in the first notebook cell FLAGS dictionary, or pass AUTO_CREATE_REFERENCE_LINKS=True to engine.run().
+- Reference labels are matched against tagged Note, Endnote, or BibEntry labels.
+- A same-page unique match is preferred. A cross-page match is accepted only when the label has exactly one candidate document-wide.
+- Ambiguous, unmatched, multi-page, or ParentTree-unresolvable references remain plain Reference structures.
+- A successful match creates Reference > Link, with Link owning the original MCID/MCR content and a Link annotation OBJR. The annotation uses an internal GoTo destination positioned at the target note row when geometry is available (FitH), otherwise to the target page (Fit).
+
+Separation from ordinary links
+- AUTO_TAG_LINK_ANNOTATIONS and AUTO_CREATE_MISSING_URL_LINKS continue to govern ordinary PDF hyperlinks and visible URL creation.
+- AUTO_CREATE_REFERENCE_LINKS is independent and only controls generated reference-to-note links.
+- Existing author-supplied hyperlinks are preserved; the new option does not delete pre-existing source annotations.
+
+Validation performed in this environment
+- Engine Python compilation: passed.
+- Notebook JSON and code-cell compilation: passed.
+- Regression tests: 23 passed, including reference geometry checks against the supplied sample PDF, direct-MCID policy checks, public option/default checks, same-page and unique-global resolution, and ambiguous-target rejection.
+- Full pikepdf mutation test and end-to-end PDF write/read verification could not be run because pikepdf is not installed in this environment. Run the packaged engine in its configured environment and verify the structure tree in Acrobat/PAC before production.
